@@ -9,7 +9,7 @@
    IDEA: the wall whiteboard turned on its side: days are rows, Time sensitive / Anytime columns, the week on one screen.
    PICTURE: the full-screen week grid on a deep blue-grey board; each delivery a small white tile with a blue edge.
    COLOUR and TYPE: blue-grey board and header, white tiles, blue time sensitive, light blue anytime; system UI sans.
-   LAYOUT: thin header, then a 3-column grid (day + day notes | time sensitive | anytime); TV and driver views via #tv / #driver. */
+   LAYOUT: thin header, then the whiteboard grid: Mon–Fri across the top, Time sensitive and Anytime as rows; TV and driver views via #tv / #driver. */
 :root{color-scheme:light dark;
  --bg:light-dark(#3d4a5a,#1c232c);--chrome:light-dark(#2f3a47,#151a21);--cell:light-dark(#fff,#27303a);--cink:light-dark(#1d1d21,#eef2f6);--cmute:light-dark(#6b7280,#bcc6d2);
  --cellT:light-dark(#e8f0fd,#30405a);--grid:light-dark(#d5dbe3,#171c23);--on:#eef2f6;--onm:#bcc6d2;
@@ -62,15 +62,16 @@ select.btn option{color:#1d1d21;background:#fff}
 .boards{flex:1;display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:16px;margin:12px 20px 16px;min-height:0}
 .wcol{display:flex;flex-direction:column;min-height:0}
 .wcol h2{font-size:15px;font-weight:600;margin:0 0 6px 2px}.wcol h2 span{color:var(--onm);font-weight:400}
-.board{flex:1;display:grid;grid-template-columns:190px repeat(2,minmax(0,1fr));grid-template-rows:auto repeat(5,minmax(100px,1fr));
+.board{flex:1;display:grid;grid-template-columns:120px repeat(5,minmax(0,1fr));grid-template-rows:auto repeat(2,minmax(120px,1fr));
  gap:1px;background:var(--grid);border:1px solid var(--grid);border-radius:8px;overflow:hidden;min-height:0;box-shadow:0 6px 24px rgba(0,0,0,.25)}
-.two .board{grid-template-columns:140px repeat(2,minmax(0,1fr))}.two .dl{padding:8px}.two .dl b{font-size:14px}
-.two .card{flex-basis:150px}
+.boards.two{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr)}
+.two .board{grid-template-rows:auto repeat(2,minmax(70px,1fr))}.two .dl{padding:6px 8px;max-height:110px}
 .ch,.corner{background:var(--chrome)}
-.ch{padding:8px 12px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;border-bottom:3px solid var(--c)}
+.ch{padding:10px 10px;font-weight:600;font-size:14px;display:flex;align-items:flex-start;gap:8px;border-left:4px solid var(--c);line-height:1.2}
+.ch .dot{margin-top:3px;flex:none}
 .ch .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .dl,.cell{background:var(--cell);color:var(--cink)}
-.dl{padding:8px 10px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:0}
+.dl{padding:8px 10px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:0;max-height:180px;border-bottom:3px solid var(--grid)}
 .dlh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
 .dl b{font-size:15px;font-weight:600}.dlh span{color:var(--cmute);font-size:13px;white-space:nowrap}
 .today{background:var(--cellT)}
@@ -81,9 +82,9 @@ select.btn option{color:#1d1d21;background:#fff}
 .k-in{--k:#2e8540}.k-out{--k:#c2410c}.k-note{--k:#5a6270}
 .addn{align-self:flex-start;border:0;background:none;color:var(--cmute);font-size:12px;font-weight:600;min-height:28px;padding:0 4px;border-radius:4px}
 .addn:hover{color:var(--blue);background:var(--soft)}
-.cell{padding:6px;overflow-y:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;min-height:0}
+.cell{padding:6px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
 .cell.over{outline:2px dashed var(--blue);outline-offset:-4px;background:var(--cellT)}
-.card{flex:1 1 170px;max-width:260px;text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--c);
+.card{flex:none;width:100%;text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--c);
  border-radius:6px;padding:5px 8px;min-height:40px;box-shadow:var(--shadow)}
 .card[draggable=true]{cursor:grab}
 .card.dragging{opacity:.4}
@@ -97,7 +98,7 @@ select.btn option{color:#1d1d21;background:#fff}
 .note{font-size:12px;color:var(--mute);margin-top:1px;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card.done{opacity:.6}.card.done .nm{text-decoration:line-through}
 .ok{font-size:12px;font-weight:700;color:var(--green);white-space:nowrap}
-.add{flex:0 0 auto;align-self:stretch;min-height:40px;border:1px dashed light-dark(#c3cad3,rgba(255,255,255,.3));background:transparent;color:var(--cmute);border-radius:6px;padding:0 12px;font-size:13px;font-weight:600}
+.add{flex:none;min-height:36px;border:1px dashed light-dark(#c3cad3,rgba(255,255,255,.3));background:transparent;color:var(--cmute);border-radius:6px;padding:0 12px;font-size:13px;font-weight:600}
 .add:hover{border-color:var(--blue);color:var(--blue);background:var(--soft)}
 .drvs{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
 .dp{font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;background:color-mix(in srgb,var(--dc) 16%,transparent);color:var(--dc);white-space:nowrap}
@@ -168,7 +169,7 @@ body.v-tv #tvExit{display:inline-block;opacity:.5}
 body.v-tv #clock{display:block}
 body.v-tv h1{font-size:28px}
 body.v-tv .wk{font-size:22px}
-body.v-tv .card{font-size:17px;cursor:default;flex-basis:200px;max-width:320px}
+body.v-tv .card{font-size:17px;cursor:default}
 body.v-tv .tm,body.v-tv .note{font-size:14px}
 body.v-tv .dp{font-size:13px}
 body.v-tv .dl b{font-size:19px}
@@ -180,7 +181,7 @@ body.v-tv .ch{font-size:17px}
  .boards{margin:10px}
  .board{display:block;background:transparent;border:0;min-height:0;box-shadow:none}
  .ch,.corner{display:none}
- .dl{border-radius:8px 8px 0 0;margin-top:10px}
+ .dl{border-radius:8px 8px 0 0;margin-top:10px;max-height:none;border-bottom:0}
  .cell{border-left:4px solid var(--c);overflow:visible;margin-top:1px}
  .cell::before{content:attr(data-l);width:100%;font-size:12px;font-weight:600;color:var(--cmute)}
  .card{max-width:none}
@@ -392,15 +393,15 @@ function render(){
  bx.innerHTML=ws.map(w=>{
   const mon=parse(w);
   let h=two?`<h2>${w===curWeek()?'This week':w===iso(addDays(monday(new Date()),7))?'Next week':'Week of'} <span>· ${esc(fmt(mon))} – ${esc(fmt(addDays(mon,4)))}</span></h2>`:'';
-  h+='<div class="board"><div class="corner"></div>'+CATS.map(([k,l,c])=>`<div class="ch" style="--c:${c}"><i class="dot"></i>${l}</div>`).join('');
+  h+='<div class="board"><div class="corner"></div>'+CATS.map(([k,l,c],ci)=>`<div class="ch" style="--c:${c};grid-area:${ci+2}/1"><i class="dot"></i>${l}</div>`).join('');
   DAYS.forEach((name,i)=>{
    const d=addDays(mon,i),date=iso(d),t=date===today?' today':'';
-   h+=`<div class="dl${t}"><div class="dlh"><b>${name}</b><span>${md(d)}${t?' · Today':''}</span></div>
+   h+=`<div class="dl${t}" style="grid-area:1/${i+2}"><div class="dlh"><b>${name}</b><span>${md(d)}${t?' · Today':''}</span></div>
     <div class="dnotes">${dayNotes(date).map(n=>noteBtn(date,n)).join('')}</div>
     ${canEdit?`<button class="addn" data-addnote="${date}|${w}|${i}" aria-label="Add note for ${name} ${md(d)}">+ Note</button>`:''}</div>`;
-   h+=CATS.map(([k,label,c])=>{
+   h+=CATS.map(([k,label,c],ci)=>{
     const list=items.filter(x=>x.week===w&&x.day===i&&catOf(x)===k&&(!filter||(filter==='__none'?!(x.drivers||[]).length:(x.drivers||[]).includes(filter)))).sort(byOrder);
-    return `<div class="cell${t}" style="--c:${c}" data-l="${label}" data-drop="${w}|${i}|${k}">${list.map(x=>card(x,canEdit)).join('')}${canEdit?`<button class="add" data-add="${w}|${i}|${k}" aria-label="Add ${label} delivery on ${name} ${md(d)}">+ Add</button>`:''}</div>`}).join('');
+    return `<div class="cell${t}" style="--c:${c};grid-area:${ci+2}/${i+2}" data-l="${label}" data-drop="${w}|${i}|${k}">${list.map(x=>card(x,canEdit)).join('')}${canEdit?`<button class="add" data-add="${w}|${i}|${k}" aria-label="Add ${label} delivery on ${name} ${md(d)}">+ Add</button>`:''}</div>`}).join('');
   });
   return `<section class="wcol">${h}</div></section>`;
  }).join('');
