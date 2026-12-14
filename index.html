@@ -105,6 +105,7 @@ select.btn option{color:#1d1d21;background:#fff}
 /* dialogs */
 dialog{border:0;border-radius:10px;padding:0;width:min(520px,94vw);background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
 dialog::backdrop{background:rgba(10,14,20,.55)}
+#cdlg{width:min(400px,92vw)}#cdlg p{margin:0;color:var(--mute)}
 form{padding:20px;display:grid;gap:14px}
 form h2{margin:0;font-size:20px;font-weight:600}
 label{display:grid;gap:4px;font-size:14px;font-weight:600}
@@ -259,6 +260,14 @@ body.v-tv .ch{font-size:17px}
    <button type="button" class="btn del" id="fDel">Delete</button>
    <div><button type="button" class="btn ghost" id="fCancel">Cancel</button><button type="submit" class="btn pri">Save</button></div>
   </div>
+ </form>
+</dialog>
+
+<dialog id="cdlg" aria-labelledby="cTitle">
+ <form id="cform" method="dialog">
+  <h2 id="cTitle">Discard changes?</h2>
+  <p>You've filled some of this in. If you close it now, nothing will be saved.</p>
+  <div class="acts"><button type="button" class="btn del" id="cDiscard">Discard</button><button type="submit" class="btn pri" id="cKeep">Keep editing</button></div>
  </form>
 </dialog>
 
@@ -499,7 +508,7 @@ function open(x){
  document.querySelector(`input[name=cat][value=${x.cat?catOf(x):'any'}]`).checked=true;
  $('fDel').hidden=!x.id;syncTime();
  for(const el of $('form').elements)el.disabled=readOnly&&el.id!=='fCancel';
- $('dlg').showModal();setTimeout(()=>{if(!x.id)$('fNum').focus()},0);
+ $('dlg').showModal();snaps.dlg=snap($('form'));setTimeout(()=>{if(!x.id)$('fNum').focus()},0);
 }
 $('fCat').addEventListener('change',syncTime);
 $('fCancel').onclick=()=>$('dlg').close();
@@ -514,6 +523,24 @@ $('form').addEventListener('submit',e=>{
  $('dlg').close();save(it);
 });
 
+// ---------- close on outside click / Esc, asking first if something was filled in ----------
+const snaps={};
+function snap(f){return [...f.elements].map(el=>el.type==='checkbox'||el.type==='radio'?el.checked:el.value).join('\u0001')+(f.id==='form'?'|'+[...selDrv].sort().join(','):'')}
+const outside=(dl,e)=>{const r=dl.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+let pendingClose=null;
+function tryClose(dl,f){
+ if(readOnly||snap(f)===snaps[dl.id]){dl.close();return}
+ pendingClose=dl;$('cdlg').showModal();$('cKeep').focus();
+}
+$('cDiscard').onclick=()=>{$('cdlg').close();if(pendingClose)pendingClose.close();pendingClose=null};
+$('cdlg').addEventListener('close',()=>{pendingClose=null});
+for(const[dId,fId]of[['dlg','form'],['ndlg','nform']]){
+ const dl=$(dId),f=$(fId);let downOut=false;
+ dl.addEventListener('pointerdown',e=>{downOut=e.target===dl&&outside(dl,e)});
+ dl.addEventListener('click',e=>{if(downOut&&e.target===dl&&outside(dl,e))tryClose(dl,f);downOut=false});
+ dl.addEventListener('cancel',e=>{e.preventDefault();tryClose(dl,f)});
+}
+
 // ---------- day notes editor ----------
 function openNote(date,w,day,n){
  nEdit={date,w,day,id:n?.id};
@@ -521,7 +548,7 @@ function openNote(date,w,day,n){
  document.querySelector(`input[name=nk][value=${n&&KINDS[n.kind]?n.kind:'in'}]`).checked=true;
  $('nText').value=n?.text||'';$('nDel').hidden=!n;
  for(const el of $('nform').elements)el.disabled=(readOnly||view==='tv')&&el.id!=='nCancel';
- $('ndlg').showModal();
+ $('ndlg').showModal();snaps.ndlg=snap($('nform'));
 }
 $('nCancel').onclick=()=>$('ndlg').close();
 $('nform').addEventListener('submit',e=>{
