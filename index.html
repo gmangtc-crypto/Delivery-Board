@@ -88,6 +88,7 @@ select.btn option{color:#1d1d21;background:#fff}
  border-radius:6px;padding:5px 8px;min-height:40px;box-shadow:var(--shadow)}
 .card[draggable=true]{cursor:grab}
 .card.dragging{opacity:.4}
+.card.ins-before{box-shadow:0 -4px 0 -1px var(--blue),var(--shadow)}.card.ins-after{box-shadow:0 4px 0 -1px var(--blue),var(--shadow)}
 .card:hover{border-color:var(--c)}
 .card .t{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .num{font-weight:700;color:var(--c);white-space:nowrap}
@@ -193,7 +194,7 @@ body.v-tv .ch{font-size:17px}
 </head>
 <body>
 <header>
- <div><h1>Delivery Board</h1><div class="sub">Click a delivery to edit, drag it to move it, or + Add to create one.</div></div>
+ <div><h1>Delivery Board</h1><div class="sub">Click a delivery to edit, drag to move it or put stops in order, or + Add to create one.</div></div>
  <div id="clock" aria-live="off"></div>
  <div class="nav">
   <span class="wk" id="wkLabel">Week of …</span>
@@ -305,6 +306,7 @@ const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const md=d=>(d.getMonth()+1)+'/'+d.getDate();
 const curWeek=()=>iso(monday(new Date()));
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const byPos=(a,b)=>(a.pos??1e9)-(b.pos??1e9)||byOrder(a,b);
 const byOrder=(a,b)=>(+runOf(a)||99)-(+runOf(b)||99)||(parseFloat(a.num)||999)-(parseFloat(b.num)||999)||(a.created||0)-(b.created||0);
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -409,7 +411,7 @@ function render(){
     <div class="dnotes">${dayNotes(date).map(n=>noteBtn(date,n)).join('')}</div>
     ${canEdit?`<button class="addn" data-addnote="${date}|${w}|${i}" aria-label="Add note for ${name} ${md(d)}">+ Note</button>`:''}</div>`;
    h+=CATS.map(([k,label,c],ci)=>{
-    const list=items.filter(x=>x.week===w&&x.day===i&&catOf(x)===k&&(!filter||(filter==='__none'?!(x.drivers||[]).length:(x.drivers||[]).includes(filter)))).sort(byOrder);
+    const list=items.filter(x=>x.week===w&&x.day===i&&catOf(x)===k&&(!filter||(filter==='__none'?!(x.drivers||[]).length:(x.drivers||[]).includes(filter)))).sort(byPos);
     return `<div class="cell${t}" style="--c:${c};grid-area:${ci+2}/${i+2}" data-l="${label}" data-drop="${w}|${i}|${k}">${list.map(x=>card(x,canEdit)).join('')}${canEdit?`<button class="add" data-add="${w}|${i}|${k}" aria-label="Add ${label} delivery on ${name} ${md(d)}">+ Add</button>`:''}</div>`}).join('');
   });
   return `<section class="wcol">${h}</div></section>`;
@@ -426,21 +428,38 @@ function card(x,drag){
  </button>`;
 }
 
-// drag and drop between days, columns and weeks
-let dragId=null;
+// drag and drop: move between days, columns and weeks, and set the delivery order inside a box
+let dragId=null,dropRef=null;
+const clearIns=()=>document.querySelectorAll('.ins-before,.ins-after').forEach(el=>el.classList.remove('ins-before','ins-after'));
 $('boards').addEventListener('dragstart',e=>{const c=e.target.closest('.card[draggable=true]');if(!c)return;dragId=c.dataset.id;c.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId)});
-$('boards').addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.dragging,.over').forEach(el=>el.classList.remove('dragging','over'))});
-$('boards').addEventListener('dragover',e=>{const c=dragId&&e.target.closest('[data-drop]');if(!c)return;e.preventDefault();e.dataTransfer.dropEffect='move';
- document.querySelectorAll('.over').forEach(el=>el!==c&&el.classList.remove('over'));c.classList.add('over')});
-$('boards').addEventListener('dragleave',e=>{const c=e.target.closest('[data-drop]');if(c&&!c.contains(e.relatedTarget))c.classList.remove('over')});
+$('boards').addEventListener('dragend',()=>{dragId=null;dropRef=null;clearIns();document.querySelectorAll('.dragging,.over').forEach(el=>el.classList.remove('dragging','over'))});
+$('boards').addEventListener('dragover',e=>{
+ const c=dragId&&e.target.closest('[data-drop]');if(!c)return;e.preventDefault();e.dataTransfer.dropEffect='move';
+ document.querySelectorAll('.over').forEach(el=>el!==c&&el.classList.remove('over'));c.classList.add('over');
+ // which card are we over, and its top or bottom half?
+ let card=e.target.closest('.card');
+ if(!card||card.dataset.id===dragId){ // between cards: nearest card by vertical position
+  card=null;for(const el of c.querySelectorAll('.card')){if(el.dataset.id===dragId)continue;const r=el.getBoundingClientRect();if(e.clientY<r.top+r.height/2){card=el;break}}
+  dropRef=card?{id:card.dataset.id,before:true}:null;
+ }else{const r=card.getBoundingClientRect();dropRef={id:card.dataset.id,before:e.clientY<r.top+r.height/2}}
+ clearIns();
+ if(dropRef){const el=c.querySelector(`.card[data-id="${CSS.escape(dropRef.id)}"]`);if(el)el.classList.add(dropRef.before?'ins-before':'ins-after')}
+});
+$('boards').addEventListener('dragleave',e=>{const c=e.target.closest('[data-drop]');if(c&&!c.contains(e.relatedTarget)){c.classList.remove('over');clearIns()}});
 $('boards').addEventListener('drop',e=>{
  const c=e.target.closest('[data-drop]');if(!c||!dragId)return;e.preventDefault();
- const x=items.find(i=>i.id===dragId);dragId=null;if(!x)return;
+ const x=items.find(i=>i.id===dragId),ref=dropRef;dragId=null;dropRef=null;clearIns();if(!x)return;
  const[w,d,k]=c.dataset.drop.split('|');
- if(x.week===w&&x.day===+d&&catOf(x)===k){render();return}
- const before={...x};
- save({...x,week:w,day:+d,cat:k,run:runOf(x)});
- showUndo(`Moved ${x.name} to ${DAYS[+d]} ${md(addDays(parse(w),+d))}.`,()=>save(before));
+ const sameBox=x.week===w&&x.day===+d&&catOf(x)===k;
+ const list=items.filter(i=>i.id!==x.id&&i.week===w&&i.day===+d&&catOf(i)===k).sort(byPos);
+ let at=list.length;
+ if(ref){const j=list.findIndex(i=>i.id===ref.id);if(j>=0)at=ref.before?j:j+1}
+ list.splice(at,0,{...x,week:w,day:+d,cat:k,run:runOf(x)});
+ const changed=list.map((it,pos)=>({it,pos})).filter(({it,pos})=>it.id===x.id?!(sameBox&&x.pos===pos):it.pos!==pos);
+ if(!changed.length){render();return}
+ const before=changed.map(({it})=>items.find(i=>i.id===it.id)).filter(Boolean);
+ for(const{it,pos}of changed)save({...it,pos});
+ showUndo(sameBox?`Moved ${x.name} to stop ${at+1}.`:`Moved ${x.name} to ${DAYS[+d]} ${md(addDays(parse(w),+d))}.`,()=>{for(const b of before)save(b)});
 });
 
 // ---------- calendar ----------
@@ -590,7 +609,7 @@ function renderDriver(){
  let h=dn.length?`<div class="dnl">${dn.map(n=>`<div class="dn k-${KINDS[n.kind]?n.kind:'note'}"><em>${KINDS[n.kind]||'Note'}</em>${esc(n.text)}</div>`).join('')}</div>`:'';
  let cnt=0;
  for(const[k,label,c]of CATS){
-  const list=items.filter(x=>mine(x)&&x.day===dDay&&catOf(x)===k).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||byOrder(a,b));
+  const list=items.filter(x=>mine(x)&&x.day===dDay&&catOf(x)===k).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||byPos(a,b));
   if(!list.length)continue;cnt+=list.length;
   h+=`<div class="dsec">${label}</div>`+list.map(x=>{const r=runOf(x);return `<article class="stop${x.done?' done':''}" style="--c:${c}">
    <div class="t">${r?`<span class="run">${ord(+r)} run</span>`:''}${x.num?`<span class="num">#${esc(x.num)}</span>`:''}<span class="nm">${esc(x.name)}</span>${x.town?`<span class="town">– ${esc(x.town)}</span>`:''}</div>
